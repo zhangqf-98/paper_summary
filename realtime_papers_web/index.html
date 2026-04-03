@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PaperScope 论文雷达</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="page-shell">
+    <header class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">PaperScope</p>
+        <h1>PaperScope 论文雷达</h1>
+        <p class="hero-text">直接运行 python realtime_papers_cli.py 即可启动本地页面。参数全部在界面上配置，结果按 Top5 论文卡片展示，目前支持一键下载 Markdown/Doc格式文件导出。</p>
+      </div>
+      <div class="hero-panel">
+        <div class="stat-card">
+          <span class="stat-label">运行状态</span>
+          <strong id="statusText">待执行</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">已选来源</span>
+          <strong id="sourceCountText">5</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">大模型</span>
+          <strong id="llmStatusText">关闭</strong>
+        </div>
+      </div>
+    </header>
+
+    <section class="control-panel">
+      <div class="panel-header">
+        <h2>参数配置</h2>
+        <p>所有运行参数都在这里设置，点击后端 API 实时抓取并渲染卡片。</p>
+      </div>
+
+      <div class="source-group">
+        <span class="field-title">数据源</span>
+        <label class="checkbox-pill"><input type="checkbox" name="source" value="arXiv" checked> arXiv</label>
+        <label class="checkbox-pill"><input type="checkbox" name="source" value="NeurIPS" checked> NeurIPS</label>
+        <label class="checkbox-pill"><input type="checkbox" name="source" value="ICML" checked> ICML</label>
+        <label class="checkbox-pill"><input type="checkbox" name="source" value="JMLR" checked> JMLR</label>
+        <label class="checkbox-pill"><input type="checkbox" name="source" value="PubMed" checked> PubMed</label>
+      </div>
+
+      <div class="form-grid">
+        <label class="field">
+          <span>每源候选数</span>
+          <input id="maxResultsInput" type="number" min="1" max="30" value="8">
+        </label>
+        <label class="field">
+          <span>主题预设</span>
+          <select id="themePresetInput">
+            <option value="">不限制</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>起始日期</span>
+          <input id="dateFromInput" type="date">
+        </label>
+      </div>
+
+      <div class="form-grid">
+        <label class="field">
+          <span>PubMed 查询预设</span>
+          <select id="pubmedPresetInput">
+            <option value="">默认医学 AI 检索</option>
+          </select>
+        </label>
+        <label class="field grow span-2">
+          <span>PubMed 补充关键词</span>
+          <input id="pubmedQueryInput" type="text" placeholder="例如 transfusion, perioperative, sepsis">
+        </label>
+      </div>
+
+      <div class="form-grid">
+        <label class="field grow span-3">
+          <span>导出路径</span>
+          <input id="exportPathInput" type="text" value="./outputs/paperscope_latest_papers.md" placeholder="./outputs/paperscope_latest_papers.md">
+          <small class="field-hint">Markdown 和 Word 导出都会复用这里的文件名作为默认命名。</small>
+        </label>
+      </div>
+
+      <div class="llm-row">
+        <label class="toggle-row">
+          <input id="llmEnabledInput" type="checkbox">
+          <span>启用大模型翻译与点评</span>
+        </label>
+      </div>
+
+      <div class="form-grid llm-grid">
+        <label class="field grow">
+          <span>API Key</span>
+          <input id="apiKeyInput" type="password" placeholder="启用大模型时填写">
+        </label>
+        <label class="field grow">
+          <span>Base URL</span>
+          <input id="baseUrlInput" type="text" value="https://api.openai.com/v1">
+        </label>
+        <label class="field">
+          <span>Model</span>
+          <input id="modelInput" type="text" value="gpt-4o-mini">
+        </label>
+      </div>
+
+      <div class="action-row">
+        <button id="fetchButton" class="primary-button">抓取并生成 Top5</button>
+        <button id="exportButton" class="secondary-button">导出 Markdown</button>
+        <button id="exportWordButton" class="secondary-button alt-button">导出 Word</button>
+      </div>
+      <p class="action-hint">建议先抓取，再按需导出；参数变更后会自动更新顶部状态栏。</p>
+    </section>
+
+    <section class="meta-bar">
+      <div>最近执行：<span id="updatedAt">-</span></div>
+      <div>当前参数：<span id="currentConfigText">-</span></div>
+      <div id="messageBanner" class="message-banner hidden"></div>
+    </section>
+
+    <section class="score-panel">
+      <div class="panel-header">
+        <h2>论文评分规则</h2>
+        <p>Top5 排名由 PaperRater 自动计算，最终分数为 100 分制，按以下权重加权，并优先考虑入选优秀论文的工作。</p>
+      </div>
+      <div class="score-grid">
+        <article class="score-card">
+          <h3>综合权重</h3>
+          <ul class="score-list">
+            <li>时间新近性：25%</li>
+            <li>会议 / 期刊权重：25%</li>
+            <li>创新性：22%</li>
+            <li>可获取性：13%</li>
+            <li>引用估计：15%</li>
+          </ul>
+        </article>
+        <article class="score-card">
+          <h3>时间新近性</h3>
+          <ul class="score-list">
+            <li>30 天内：1.00</li>
+            <li>90 天内：0.90</li>
+            <li>180 天内：0.78</li>
+            <li>365 天内：0.62</li>
+            <li>更早或日期缺失：0.45</li>
+          </ul>
+        </article>
+        <article class="score-card">
+          <h3>来源权重</h3>
+          <ul class="score-list">
+            <li>NeurIPS：0.94</li>
+            <li>ICML：0.92</li>
+            <li>JMLR：0.86</li>
+            <li>PubMed：0.84</li>
+            <li>arXiv：0.72</li>
+          </ul>
+        </article>
+        <article class="score-card wide-card">
+          <h3>细项解释</h3>
+          <ul class="score-list">
+            <li>创新性：根据标题和摘要中的 novel、framework、foundation、agent、multimodal 等关键词加分，综述类略降分，资源类小幅加分。</li>
+            <li>可获取性：有原文链接、摘要、DOI 会提升分数；arXiv 和 JMLR 因公开可访问性更高会额外加分。</li>
+            <li>引用估计：结合来源权重、新近性、影响因子，以及 benchmark、foundation、transformer、agent 等标题信号综合估计。</li>
+            <li>优秀论文优先：若检测到 Best Paper、Outstanding Paper、Distinguished、Oral、Spotlight 等标记，会获得额外加分并优先进入 Top5。</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <main id="results" class="results-grid"></main>
+  </div>
+
+  <template id="paperTemplate">
+    <article class="paper-card">
+      <div class="paper-head">
+        <span class="source-badge"></span>
+        <span class="excellence-badge hidden"></span>
+        <span class="paper-score"></span>
+      </div>
+      <h3 class="paper-title"></h3>
+      <p class="paper-title-cn"></p>
+      <div class="paper-meta-grid">
+        <p class="paper-date"></p>
+        <p class="paper-venue"></p>
+        <p class="paper-excellence"></p>
+        <p class="paper-impact"></p>
+        <p class="paper-doi"></p>
+        <p class="paper-authors"></p>
+      </div>
+      <div class="paper-actions">
+        <button class="paper-toggle" type="button" aria-expanded="false">展开详情</button>
+        <a class="paper-link" target="_blank" rel="noreferrer">查看原文</a>
+      </div>
+      <div class="paper-section-block paper-preview-block">
+        <h4>英文摘要预览</h4>
+        <p class="paper-abstract"></p>
+      </div>
+      <div class="paper-collapsible hidden">
+        <div class="paper-section-block">
+          <h4>中文摘要</h4>
+          <p class="paper-abstract-cn"></p>
+        </div>
+        <div class="paper-section-block">
+          <h4>点评</h4>
+          <p class="paper-summary"></p>
+        </div>
+        <div class="paper-section-block">
+          <h4>方法</h4>
+          <p class="paper-methodology"></p>
+          <div class="paper-subsection">
+            <h5>核心思路</h5>
+            <p class="paper-methodology-core"></p>
+          </div>
+          <div class="paper-subsection">
+            <h5>模型结构</h5>
+            <p class="paper-methodology-architecture"></p>
+          </div>
+          <div class="paper-subsection">
+            <h5>训练与推理流程</h5>
+            <p class="paper-methodology-process"></p>
+          </div>
+        </div>
+        <div class="paper-section-block">
+          <h4>实验结果</h4>
+          <p class="paper-experiments"></p>
+          <div class="paper-subsection">
+            <h5>数据集与任务</h5>
+            <p class="paper-experiments-datasets"></p>
+          </div>
+          <div class="paper-subsection">
+            <h5>指标与基线</h5>
+            <p class="paper-experiments-metrics"></p>
+          </div>
+          <div class="paper-subsection">
+            <h5>主要结论</h5>
+            <ul class="paper-bullet-list paper-experiments-findings"></ul>
+          </div>
+          <div class="paper-subsection">
+            <h5>局限性</h5>
+            <ul class="paper-bullet-list paper-experiments-limitations"></ul>
+          </div>
+        </div>
+      </div>
+    </article>
+  </template>
+
+  <script src="./app.js"></script>
+</body>
+</html>

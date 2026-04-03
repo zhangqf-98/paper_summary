@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>最新论文聚合器</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="page-shell">
+    <header class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">Real-time latest papers</p>
+        <h1>NeurIPS、ICML、JMLR、arXiv、Nature 最新论文聚合器</h1>
+        <p class="hero-text">前端页面实时请求后端 API，按来源抓取最新论文，不依赖示例 markdown 的静态内容。</p>
+      </div>
+      <div class="hero-panel">
+        <div class="stat-card">
+          <span class="stat-label">数据来源</span>
+          <strong id="sourceCount">5</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">状态</span>
+          <strong id="statusText">待加载</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">解读模式</span>
+          <strong id="modeText">规则提取</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">模型配置</span>
+          <strong id="modelNameText">未配置</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">接口地址</span>
+          <strong id="baseUrlText">未配置</strong>
+        </div>
+      </div>
+    </header>
+
+    <section class="toolbar">
+      <label class="field">
+        <span>来源</span>
+        <select id="sourceFilter">
+          <option value="">全部来源</option>
+          <option value="NeurIPS">NeurIPS</option>
+          <option value="ICML">ICML</option>
+          <option value="JMLR">JMLR</option>
+          <option value="arXiv">arXiv</option>
+          <option value="Nature">Nature</option>
+        </select>
+      </label>
+
+      <label class="field grow">
+        <span>搜索</span>
+        <input id="keywordInput" type="search" placeholder="按标题、摘要或作者过滤">
+      </label>
+
+      <label class="field compact">
+        <span>每源数量</span>
+        <select id="limitFilter">
+          <option value="3">3</option>
+          <option value="5" selected>5</option>
+          <option value="10">10</option>
+        </select>
+      </label>
+
+      <button id="refreshButton" class="primary-button">刷新最新论文</button>
+    </section>
+
+    <section class="meta-bar">
+      <div>最近更新：<span id="updatedAt">-</span></div>
+      <div id="errorBanner" class="error-banner hidden"></div>
+    </section>
+
+    <main id="results" class="results-grid"></main>
+  </div>
+
+  <template id="paperTemplate">
+    <article class="paper-card">
+      <div class="paper-head">
+        <span class="source-badge"></span>
+        <span class="paper-date"></span>
+      </div>
+      <h3 class="paper-title"></h3>
+      <div class="paper-mode"></div>
+      <div class="paper-summary-meta">
+        <p class="paper-authors"></p>
+        <p class="paper-venue"></p>
+        <div class="paper-meta"></div>
+      </div>
+      <div class="paper-actions paper-header-actions">
+        <button class="paper-toggle" type="button" aria-expanded="false">展开详情</button>
+        <a class="paper-link" target="_blank" rel="noreferrer">查看原文</a>
+        <a class="paper-pdf hidden" target="_blank" rel="noreferrer">PDF</a>
+        <a class="paper-code hidden" target="_blank" rel="noreferrer">代码</a>
+      </div>
+      <div class="paper-collapsible hidden">
+        <div class="paper-section-block">
+          <h4>推荐理由</h4>
+          <p class="paper-reason"></p>
+        </div>
+        <div class="paper-section-block">
+          <h4>贡献</h4>
+          <ul class="paper-contributions"></ul>
+        </div>
+        <div class="paper-section-block">
+          <h4>英文摘要</h4>
+          <p class="paper-abstract-en"></p>
+        </div>
+        <div class="paper-section-block">
+          <h4>中文摘要</h4>
+          <p class="paper-abstract-zh"></p>
+        </div>
+        <div class="paper-section-block">
+          <h4>方法</h4>
+          <p class="paper-methodology"></p>
+        </div>
+        <div class="paper-section-block">
+          <h4>实验结果</h4>
+          <p class="paper-experiments"></p>
+        </div>
+      </div>
+    </article>
+  </template>
+
+  <script src="./app.js"></script>
+</body>
+</html>

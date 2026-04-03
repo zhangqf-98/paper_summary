@@ -1,0 +1,25 @@
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# IDE/editor
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Runtime/cache/artifacts
+.latest_papers_cache.json
+outputs/
+*.log
+
+# Notebook checkpoints
+.ipynb_checkpoints/

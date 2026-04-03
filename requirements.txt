@@ -1,0 +1,4 @@
+# Runtime dependencies for paper_summary
+#
+# Current implementation uses only Python standard library modules.
+# No third-party Python package is required to run the service.
