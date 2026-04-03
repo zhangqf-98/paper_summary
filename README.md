@@ -39,3 +39,13 @@ python3 realtime_papers_cli.py \
 完整文档见：
 
 - [README_latest_papers.md](README_latest_papers.md)
+
+## 界面展示
+
+<img width="1401" height="1030" alt="image" src="https://github.com/user-attachments/assets/a7bc2d8f-2e7d-42a2-a5d4-2e5ab293c678" />
+
+- 搜索结束后依据得分返回top5
+
+<img width="1439" height="948" alt="image" src="https://github.com/user-attachments/assets/9f93d27d-173b-439a-83a0-c1a6f4dd4d81" />
+
+
